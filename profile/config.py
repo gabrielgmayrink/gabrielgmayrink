@@ -28,7 +28,7 @@ SOBRE = (
     "Estudante de **Engenharia de Software** em Timóteo, Minas Gerais. Gosto de entender o "
     "problema antes de escolher a tecnologia, e o que mais faço é ligar sistemas: consumir "
     "APIs, validar e guardar os dados, e transformar isso em telas e indicadores que alguém "
-    "usa para decidir."
+    "usa para decidir. Hoje desenvolvo o **GovGestão**, plataforma de gestão municipal."
 )
 SOBRE_ITENS = [
     ("Experiência", "Estágio de TI na CAB Tecnologia e Serviços (ago 2025 a ago 2026): "
@@ -38,9 +38,33 @@ SOBRE_ITENS = [
     ("Procuro", "Desafios em backend, integrações e dados"),
 ]
 
+# Projeto principal, em cartão largo, com a tela de login desenhada e animada.
+DESTAQUE = {
+    "area": "GESTÃO PÚBLICA",
+    "nome": "GovGestão",
+    "selo": "Em desenvolvimento",
+    "texto": "Plataforma da GovPreços que reúne o trabalho da assistência social, da educação "
+             "e da saúde do município em um só acesso. Sou o responsável pelo desenvolvimento.",
+    "stack": ["Next.js", "React", "TypeScript", "PostgreSQL"],
+    "link": f"{PORTFOLIO}/projetos/govgestao",
+    "explica": "O município contrata só os módulos de que precisa, e cada pessoa vê apenas o que o seu perfil permite.",
+    "faz": [
+        ("GovSocial, pronto para uso", "organiza atendimentos, famílias, serviços e benefícios da assistência social "
+         "e calcula o relatório mensal (RMA) a partir dos registros."),
+        ("GovEdu, em desenvolvimento", "matrículas, turmas e frequência."),
+        ("GovSaúde, em desenvolvimento", "agendas e agendamentos."),
+    ],
+    "login": "login.webp",    # em profile/telas
+}
+
+# Selos que aparecem com a luz piscando.
+SELOS_VIVOS = {"No ar", "Em desenvolvimento"}
+
+# "simbolo" é o desenho animado do cartão. As opções estão em simbolos.py.
 PROJETOS = [
     {
         "arquivo": "projeto-nexo",
+        "simbolo": "radar",
         "area": "LICITAÇÕES • DADOS PÚBLICOS",
         "nome": "Nexo Radar",
         "selo": "No ar",
@@ -51,9 +75,10 @@ PROJETOS = [
     },
     {
         "arquivo": "projeto-notas",
+        "simbolo": "servicos",
         "area": "MICROSSERVIÇOS • FATURAMENTO",
         "nome": "Emissão de Notas Fiscais",
-        "selo": "Código público",
+        "selo": "Teste técnico",
         "texto": "Estoque e faturamento em serviços separados. A baixa é idempotente e "
                  "atômica, então o saldo não fica negativo.",
         "stack": ["ASP.NET Core 8", "Angular", "PostgreSQL"],
@@ -61,6 +86,7 @@ PROJETOS = [
     },
     {
         "arquivo": "projeto-telemetria",
+        "simbolo": "pulso",
         "area": "INTEGRAÇÕES • OBSERVABILIDADE",
         "nome": "TelemetriaCAB",
         "selo": "Estudo de caso",
@@ -71,6 +97,7 @@ PROJETOS = [
     },
     {
         "arquivo": "projeto-auditagov",
+        "simbolo": "barras",
         "area": "DADOS PÚBLICOS • AUDITORIA",
         "nome": "AuditaGov",
         "selo": "Estudo de caso",
@@ -81,6 +108,7 @@ PROJETOS = [
     },
     {
         "arquivo": "projeto-saude",
+        "simbolo": "saude",
         "area": "SAÚDE • API",
         "nome": "SaúdeControl",
         "selo": "Estudo de caso",
@@ -91,6 +119,7 @@ PROJETOS = [
     },
     {
         "arquivo": "projeto-portfolio",
+        "simbolo": "codigo",
         "area": "FRONTEND • SEO",
         "nome": "Portfólio e LunAI",
         "selo": "No ar",

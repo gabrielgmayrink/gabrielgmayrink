@@ -11,7 +11,7 @@ import urllib.request
 from datetime import date
 
 import config as c
-from svg import documento, salvar, texto
+from svg import PARADO, documento, salvar, texto
 
 CONSULTA = """
 query($login:String!, $cursor:String) {
@@ -70,33 +70,58 @@ def dia_curto(iso):
     return f"{d.day} de {MESES[d.month - 1]}"
 
 
-def numeros(dados):
+ESTILO_NUMEROS = """
+.cresce{transform-box:fill-box;transform-origin:left;animation:cresce 1.1s cubic-bezier(.16,1,.3,1) both}
+@keyframes cresce{from{transform:scaleX(0)}}
+"""
+
+# Os blocos nascem do chão e depois uma onda percorre o ano inteiro.
+ESTILO_3D = """
+.f{animation:onda 8s ease-in-out infinite}
+@keyframes onda{0%,13%,100%{transform:none}6%{transform:translateY(-7px)}}
+.n{transform-box:fill-box;transform-origin:bottom;animation:nasce 1s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes nasce{from{transform:scaleY(0)}}
+.r{animation:rotulo .6s 2.2s both}
+@keyframes rotulo{from{opacity:0}}
+"""
+
+
+def numeros(dados, celular=False):
     linguas = {k: v for k, v in dados["linguagens"].items() if k not in c.LINGUAGENS_IGNORADAS}
     soma = sum(linguas.values()) or 1
     topo = sorted(linguas.items(), key=lambda i: -i[1])[:5]
     blocos = [(numero(dados["total"]), "contribuições no último ano"),
               (numero(dados["repositorios"]), "repositórios próprios"),
               (numero(len(linguas)), "linguagens usadas")]
+    curtos = ["contribuições", "repositórios", "linguagens"]
 
     def desenhar(t):
-        h = 232
         s = []
-        for i, (valor, rotulo) in enumerate(blocos):
-            y = i * 80
-            s.append(f'<rect x=".5" y="{y + .5}" width="271" height="71" rx="16" fill="{t["cartao"]}" stroke="{t["linha"]}"/>')
-            s.append(texto(22, y + 46, valor, 30, t["texto"], 700))
-            s.append(texto(250, y + 43, rotulo, 13, t["suave"], 400, 'text-anchor="end"'))
-        s.append(f'<rect x="288.5" y=".5" width="591" height="{h - 1}" rx="16" fill="{t["cartao"]}" stroke="{t["linha"]}"/>')
-        s.append(texto(312, 34, "Linguagens, por volume de código", 14, t["texto"], 600))
+        if celular:                                # três números em linha e as linguagens embaixo
+            w, h, gx, gy, gw, rot, comp = 420, 344, 0, 106, 420, 116, 190
+            for i, (valor, _) in enumerate(blocos):
+                x = i * 143
+                s.append(f'<rect x="{x + .5}" y=".5" width="133" height="93" rx="16" fill="{t["cartao"]}" stroke="{t["linha"]}"/>')
+                s.append(texto(x + 67, 46, valor, 30, t["texto"], 700, 'text-anchor="middle"'))
+                s.append(texto(x + 67, 72, curtos[i], 13, t["suave"], 400, 'text-anchor="middle"'))
+        else:
+            w, h, gx, gy, gw, rot, comp = 880, 232, 288, 0, 592, 118, 340
+            for i, (valor, rotulo) in enumerate(blocos):
+                y = i * 80
+                s.append(f'<rect x=".5" y="{y + .5}" width="271" height="71" rx="16" fill="{t["cartao"]}" stroke="{t["linha"]}"/>')
+                s.append(texto(22, y + 46, valor, 30, t["texto"], 700))
+                s.append(texto(250, y + 43, rotulo, 13, t["suave"], 400, 'text-anchor="end"'))
+        s.append(f'<rect x="{gx + .5}" y="{gy + .5}" width="{gw - 1}" height="{h - gy - 1}" rx="16" fill="{t["cartao"]}" stroke="{t["linha"]}"/>')
+        s.append(texto(gx + 24, gy + 34, "Linguagens, por volume de código", 14, t["texto"], 600))
         maior = topo[0][1] if topo else 1
         for i, (nome, tamanho) in enumerate(topo):
-            y = 64 + i * 33
-            barra = max(6, 340 * tamanho / maior)
-            s.append(texto(312, y + 5, nome, 13.5, t["suave"]))
-            s.append(f'<path d="M430 {y - 6}h{barra - 4:.1f}a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-{barra - 4:.1f}z" fill="{t["a1"]}"/>')
+            y, x = gy + 64 + i * 33, gx + 24 + rot
+            barra = max(6, comp * tamanho / maior)
+            s.append(texto(gx + 24, y + 5, nome, 13.5, t["suave"]))
+            s.append(f'<path class="cresce" style="animation-delay:{.2 + i * .12:.2f}s" d="M{x} {y - 6}h{barra - 4:.1f}a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-{barra - 4:.1f}z" fill="{t["a1"]}"/>')
             pct = f"{100 * tamanho / soma:.1f}".replace(".", ",") + "%"
-            s.append(texto(round(430 + barra + 10, 1), y + 5, pct, 13, t["texto"], 600))
-        return documento(880, h, "Números do GitHub", "".join(s))
+            s.append(texto(round(x + barra + 10, 1), y + 5, pct, 13, t["texto"], 600))
+        return documento(w, h, "Números do GitHub", "".join(s), estilo=ESTILO_NUMEROS + PARADO)
     return desenhar
 
 
@@ -130,19 +155,23 @@ def contribuicoes_3d(dados):
             z = 2 if not n else 8 + (altura - 8) * math.sqrt(n / maximo)
             cor = t["escala"][nivel]
             a, b, e, g = semana + f, semana + 1 - f, dia + f, dia + 1 - f
+            topo = face([ponto(a, e, z), ponto(b, e, z), ponto(b, g, z), ponto(a, g, z)], cor)
+            onda = f'class="f" style="animation-delay:{2.5 + (semana + dia * .6) * .055:.2f}s"'
             if n:
-                s.append(face([ponto(a, g, z), ponto(b, g, z), ponto(b, g), ponto(a, g)], cor, .22))
-                s.append(face([ponto(b, e, z), ponto(b, g, z), ponto(b, g), ponto(b, e)], cor, .42))
-            s.append(face([ponto(a, e, z), ponto(b, e, z), ponto(b, g, z), ponto(a, g, z)], cor))
+                lados = (face([ponto(a, g, z), ponto(b, g, z), ponto(b, g), ponto(a, g)], cor, .22)
+                         + face([ponto(b, e, z), ponto(b, g, z), ponto(b, g), ponto(b, e)], cor, .42))
+                s.append(f'<g {onda}><g class="n" style="animation-delay:{.2 + semana * .03:.2f}s">{lados}{topo}</g></g>')
+            else:
+                s.append(topo.replace("<path", f"<path {onda}", 1))
             if n == maximo and pico is None:
                 pico = (*ponto(semana + .5, dia + .5, z), iso, n)
         if pico:
             x, y, iso, n = pico
             lado = "end" if x > 700 else "start"
             desvio = -10 if lado == "end" else 10
-            s.append(f'<path d="M{x:.1f} {y - 4:.1f}V{y - 24:.1f}" stroke="{t["suave"]}"/>')
+            s.append(f'<g class="r"><path d="M{x:.1f} {y - 4:.1f}V{y - 24:.1f}" stroke="{t["suave"]}"/>')
             s.append(texto(round(x + desvio, 1), round(y - 18, 1), f"{n} em {dia_curto(iso)}", 13, t["texto"], 600,
-                           f'text-anchor="{lado}"'))
+                           f'text-anchor="{lado}"') + "</g>")
         # Meses na borda da frente, pulando os que ficariam colados
         anterior = -9
         for semana, dia, iso, _ in celulas:
@@ -156,7 +185,7 @@ def contribuicoes_3d(dados):
         for i, cor in enumerate(t["escala"]):
             s.append(f'<rect x="{72 + i * 17}" y="349" width="14" height="14" rx="3" fill="{cor}"/>')
         s.append(texto(163, 360, "mais", 12, t["fraco"]))
-        return documento(880, 388, f'{dados["total"]} contribuições no último ano', "".join(s))
+        return documento(880, 388, f'{dados["total"]} contribuições no último ano', "".join(s), estilo=ESTILO_3D + PARADO)
     return desenhar
 
 
@@ -168,5 +197,6 @@ if __name__ == "__main__":
         token = os.environ.get("GH_TOKEN") or sys.exit("Defina GH_TOKEN.")
         dados = buscar(token)
     salvar("numeros", numeros(dados))
+    salvar("numeros-celular", numeros(dados, celular=True))
     salvar("contribuicoes-3d", contribuicoes_3d(dados))
     print(f'{dados["total"]} contribuições, {dados["repositorios"]} repositórios')

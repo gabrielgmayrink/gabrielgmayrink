@@ -75,7 +75,21 @@ def chips(x, y, itens, t, maximo, tam=12.5, alt=26):
     return "".join(partes), y + alt
 
 
-def degrade(t, ident="g"):
+# Quem pediu menos movimento no sistema vê tudo parado e completo.
+PARADO = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+
+ESTILO_DEGRADE = """
+.s1{animation:s1 9s ease-in-out infinite alternate}.s2{animation:s2 9s ease-in-out infinite alternate}.s3{animation:s3 9s ease-in-out infinite alternate}
+@keyframes s1{to{stop-color:%(a2)s}}@keyframes s2{to{stop-color:%(a3)s}}@keyframes s3{to{stop-color:%(a1)s}}
+"""
+
+
+def degrade(t, ident="g", vivo=False):
+    if vivo:
+        paradas = "".join(f'<stop class="s{i}" offset="{o}" stop-color="{t[k]}"/>'
+                          for i, o, k in ((1, 0, "a1"), (2, .55, "a2"), (3, 1, "a3")))
+        return (f'<style>{ESTILO_DEGRADE % t}</style><linearGradient id="{ident}" x1="0" y1="0" x2="1" y2="0">'
+                f'{paradas}</linearGradient>')
     return (f'<linearGradient id="{ident}" x1="0" y1="0" x2="1" y2="0">'
             f'<stop offset="0" stop-color="{t["a1"]}"/><stop offset=".55" stop-color="{t["a2"]}"/>'
             f'<stop offset="1" stop-color="{t["a3"]}"/></linearGradient>')
